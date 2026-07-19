@@ -1,0 +1,18 @@
+{
+	"key.dangersense.toggle": "Toggle Danger Sense",
+	"key.category.dangersense.main": "Danger Sense",
+	"dangersense.toggle.on": "Danger Sense: ON",
+	"dangersense.toggle.off": "Danger Sense: OFF",
+	"dangersense.config.title": "Danger Sense Settings",
+	"dangersense.config.enabled": "Danger Sense",
+	"dangersense.config.scanRadius": "Scan Radius",
+	"dangersense.config.opacity": "Overlay Opacity",
+	"dangersense.config.animationSpeed": "Animation Speed",
+	"dangersense.type.powder_snow": "Powder Snow",
+	"dangersense.type.trapped_chest": "Trapped Chests",
+	"dangersense.type.tripwire": "Tripwire (String)",
+	"dangersense.type.suspicious": "Suspicious Sand/Gravel",
+	"dangersense.type.tnt": "TNT",
+	"dangersense.type.magma": "Magma Blocks",
+	"dangersense.type.sculk_shrieker": "Sculk Shriekers"
+}

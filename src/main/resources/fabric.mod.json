@@ -1,0 +1,38 @@
+{
+	"schemaVersion": 1,
+	"id": "dangersense",
+	"version": "${version}",
+	"name": "Danger Sense",
+	"description": "Highlights hidden dangers like powder snow, trapped chests and tripwire with an animated world-border style overlay.",
+	"authors": [
+		"ReimaginedPixel"
+	],
+	"contact": {
+		"homepage": "https://github.com/ReimaginedPixel/DangerSense",
+		"sources": "https://github.com/ReimaginedPixel/DangerSense",
+		"issues": "https://github.com/ReimaginedPixel/DangerSense/issues"
+	},
+	"license": "MIT",
+	"icon": "assets/dangersense/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"main": [
+			"dev.pixelgame.dangersense.DangerSense"
+		],
+		"client": [
+			"dev.pixelgame.dangersense.client.DangerSenseClient"
+		],
+		"modmenu": [
+			"dev.pixelgame.dangersense.client.ModMenuIntegration"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	},
+	"suggests": {
+		"modmenu": "*"
+	}
+}
