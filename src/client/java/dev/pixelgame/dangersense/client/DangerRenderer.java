@@ -3,18 +3,12 @@ package dev.pixelgame.dangersense.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.pixelgame.dangersense.client.config.DangerSenseConfig;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldExtractionContext;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -29,7 +23,7 @@ import java.util.List;
  * shaped like the block's actual outline box, fading with distance.
  */
 public final class DangerRenderer {
-	private static final Identifier FORCEFIELD_TEXTURE = Identifier.withDefaultNamespace("textures/misc/forcefield.png");
+	static final Identifier FORCEFIELD_TEXTURE = Identifier.withDefaultNamespace("textures/misc/forcefield.png");
 
 	/** Texture tiles per block, matching the vanilla world border density. */
 	private static final float TEX_SCALE = 0.5f;
@@ -50,12 +44,7 @@ public final class DangerRenderer {
 	private DangerRenderer() {
 	}
 
-	public static void register() {
-		WorldRenderEvents.END_EXTRACTION.register(DangerRenderer::extract);
-		WorldRenderEvents.BEFORE_TRANSLUCENT.register(DangerRenderer::draw);
-	}
-
-	private static void extract(WorldExtractionContext context) {
+	static void extract(ClientLevel level, Frustum frustum) {
 		List<DangerScanner.Entry> all = DangerScanner.entries();
 
 		if (all.isEmpty()) {
@@ -63,8 +52,6 @@ public final class DangerRenderer {
 			return;
 		}
 
-		ClientLevel level = context.world();
-		Frustum frustum = context.frustum();
 		List<DangerScanner.Entry> visible = new ArrayList<>();
 
 		for (DangerScanner.Entry entry : all) {
@@ -82,26 +69,20 @@ public final class DangerRenderer {
 		frameEntries = visible;
 	}
 
-	private static void draw(WorldRenderContext context) {
-		List<DangerScanner.Entry> entries = frameEntries;
+	static boolean hasEntries() {
+		return !frameEntries.isEmpty();
+	}
 
-		if (entries.isEmpty()) {
-			return;
-		}
-
+	static void draw(PoseStack.Pose pose, VertexConsumer buffer, Vec3 camera) {
 		DangerSenseConfig config = DangerSenseConfig.get();
-		Vec3 camera = context.worldState().cameraRenderState.pos;
-		PoseStack poseStack = context.matrices();
-		VertexConsumer buffer = context.consumers().getBuffer(RenderTypes.entityTranslucentEmissive(FORCEFIELD_TEXTURE, false));
-
-		int baseAlpha = (int) (Mth.clamp(config.opacity, 0.1f, 1.0f) * 255.0f);
+		int baseAlpha = (int) (Math.clamp(config.opacity, 0.1f, 1.0f) * 255.0f);
 		double cycles = Util.getMillis() * config.animationSpeed / ANIM_PERIOD_MS;
 		float anim = (float) (cycles - Math.floor(cycles));
 
 		double radius = config.scanRadius;
 		double fadeBand = Math.max(FADE_BAND_MIN, radius * FADE_BAND_FRACTION);
 
-		for (DangerScanner.Entry entry : entries) {
+		for (DangerScanner.Entry entry : frameEntries) {
 			BlockPos pos = entry.pos();
 			AABB box = entry.box();
 
@@ -109,24 +90,18 @@ public final class DangerRenderer {
 					pos.getX() + (box.minX + box.maxX) * 0.5,
 					pos.getY() + (box.minY + box.maxY) * 0.5,
 					pos.getZ() + (box.minZ + box.maxZ) * 0.5));
-			double fade = Mth.clamp((radius - distance) / fadeBand, 0.0, 1.0);
+			double fade = Math.clamp((radius - distance) / fadeBand, 0.0, 1.0);
 			int alpha = (int) (baseAlpha * fade);
 
 			if (alpha < 4) {
 				continue;
 			}
 
-			poseStack.pushPose();
-			poseStack.translate(pos.getX() - camera.x, pos.getY() - camera.y, pos.getZ() - camera.z);
-			PoseStack.Pose pose = poseStack.last();
-
 			for (Direction direction : Direction.values()) {
 				if ((entry.faceMask() & 1 << direction.ordinal()) != 0) {
-					emitFace(buffer, pose, direction, entry, anim, alpha);
+					emitFace(buffer, pose, direction, entry, camera, anim, alpha);
 				}
 			}
-
-			poseStack.popPose();
 		}
 	}
 
@@ -136,7 +111,7 @@ public final class DangerRenderer {
 	 * seamless across neighboring blocks and scrolls diagonally like the world
 	 * border.
 	 */
-	private static void emitFace(VertexConsumer buffer, PoseStack.Pose pose, Direction direction, DangerScanner.Entry entry, float anim, int alpha) {
+	private static void emitFace(VertexConsumer buffer, PoseStack.Pose pose, Direction direction, DangerScanner.Entry entry, Vec3 camera, float anim, int alpha) {
 		BlockPos pos = entry.pos();
 		AABB box = entry.box();
 
@@ -155,6 +130,17 @@ public final class DangerRenderer {
 		float vy1 = uv(pos.getY(), y1, anim);
 		float vz0 = uv(pos.getZ(), z0, anim);
 		float vz1 = uv(pos.getZ(), z1, anim);
+
+		// The pose is centered on the camera, so from here on the corners are too.
+		float offsetX = (float) (pos.getX() - camera.x);
+		float offsetY = (float) (pos.getY() - camera.y);
+		float offsetZ = (float) (pos.getZ() - camera.z);
+		x0 += offsetX;
+		x1 += offsetX;
+		y0 += offsetY;
+		y1 += offsetY;
+		z0 += offsetZ;
+		z1 += offsetZ;
 
 		switch (direction) {
 			case DOWN -> {
@@ -205,7 +191,7 @@ public final class DangerRenderer {
 				.setColor(RED, GREEN, BLUE, alpha)
 				.setUv(u, v)
 				.setOverlay(OverlayTexture.NO_OVERLAY)
-				.setLight(LightTexture.FULL_BRIGHT)
+				.setLight(Compat.FULL_BRIGHT)
 				.setNormal(normal.getStepX(), normal.getStepY(), normal.getStepZ());
 	}
 }

@@ -4,7 +4,6 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import dev.pixelgame.dangersense.DangerSense;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.util.Mth;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -68,8 +67,8 @@ public class DangerSenseConfig {
 	}
 
 	private void clamp() {
-		scanRadius = Mth.clamp(scanRadius, 4, 32);
-		opacity = Mth.clamp(opacity, 0.1f, 1.0f);
-		animationSpeed = Mth.clamp(animationSpeed, 0.0f, 3.0f);
+		scanRadius = Math.clamp(scanRadius, 4, 32);
+		opacity = Math.clamp(opacity, 0.1f, 1.0f);
+		animationSpeed = Math.clamp(animationSpeed, 0.0f, 3.0f);
 	}
 }

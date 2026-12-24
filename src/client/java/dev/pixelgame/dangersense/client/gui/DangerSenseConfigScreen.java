@@ -1,11 +1,12 @@
 package dev.pixelgame.dangersense.client.gui;
 
 import dev.pixelgame.dangersense.client.DangerType;
+import dev.pixelgame.dangersense.client.Screens;
 import dev.pixelgame.dangersense.client.config.DangerSenseConfig;
-import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -29,6 +30,10 @@ public class DangerSenseConfigScreen extends Screen {
 		int left = this.width / 2 - 155;
 		int right = this.width / 2 + 5;
 		int y = 36;
+
+		StringWidget title = new StringWidget(this.title, this.font);
+		title.setPosition((this.width - title.getWidth()) / 2, 15);
+		addRenderableWidget(title);
 
 		addRenderableWidget(CycleButton.onOffBuilder(config.enabled)
 				.create(left, y, WIDGET_WIDTH, WIDGET_HEIGHT, Component.translatable("dangersense.config.enabled"), (button, value) -> config.enabled = value));
@@ -63,15 +68,9 @@ public class DangerSenseConfigScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-		super.render(graphics, mouseX, mouseY, delta);
-		graphics.drawCenteredString(this.font, this.title, this.width / 2, 15, 0xFFFFFFFF);
-	}
-
-	@Override
 	public void onClose() {
 		DangerSenseConfig.save();
-		this.minecraft.setScreen(parent);
+		Screens.open(this.minecraft, parent);
 	}
 
 	private interface IntConsumer {

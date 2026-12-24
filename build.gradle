@@ -9,11 +9,11 @@ plugins {
 // range:  the Minecraft versions the jar says it runs on
 // compat: the folders in src/compat with the code that differs between versions
 def targets = [
-		'1.21.11': [range: '~1.21.11',        java: 21, compat: ['v12111'], fabricApi: '0.141.7+1.21.11', modmenu: '17.0.1'],
-		'26.1.2' : [range: '>=26.1 <=26.1.2', java: 25, compat: ['v261'],   fabricApi: '0.155.5+26.1.2',  modmenu: '18.0.2'],
-		'26.2'   : [range: '~26.2',           java: 25, compat: ['v261'],   fabricApi: '0.161.2+26.2',    modmenu: '20.0.5'],
-		'26.3'   : [range: '~26.3',           java: 25, compat: ['v261'],   fabricApi: '0.170.0+26.3',    modmenu: '21.0.3'],
-		'26.4.1' : [range: '~26.4',           java: 25, compat: ['v264'],   fabricApi: '0.170.1+26.4.1',  modmenu: '22.0.0-rc.3'],
+		'1.21.11': [range: '~1.21.11',        java: 21, compat: ['before-26.1', 'before-26.2'], fabricApi: '0.141.7+1.21.11', modmenu: '17.0.1'],
+		'26.1.2' : [range: '>=26.1 <=26.1.2', java: 25, compat: ['since-26.1', 'before-26.2'], fabricApi: '0.155.5+26.1.2',  modmenu: '18.0.2'],
+		'26.2'   : [range: '~26.2',           java: 25, compat: ['since-26.1', 'since-26.2'],  fabricApi: '0.161.2+26.2',    modmenu: '20.0.5'],
+		'26.3'   : [range: '~26.3',           java: 25, compat: ['since-26.1', 'since-26.2'],  fabricApi: '0.170.0+26.3',    modmenu: '21.0.3'],
+		'26.4.1' : [range: '~26.4',           java: 25, compat: ['since-26.1', 'since-26.2'],  fabricApi: '0.170.1+26.4.1',  modmenu: '22.0.0-rc.3'],
 ]
 def target = targets[mcver]
 
