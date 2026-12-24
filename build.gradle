@@ -1,10 +1,34 @@
 plugins {
-	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	// Two flavours of the same plugin. Minecraft is no longer obfuscated since 26.1, so only 1.21.11 needs remapping.
+	id 'net.fabricmc.fabric-loom' version "${loom_version}" apply false
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}" apply false
 	id 'maven-publish'
 }
 
-version = project.mod_version
-group = project.maven_group
+// One source tree for every Minecraft version, one jar per entry: ./gradlew build -Pmcver=26.3
+// range:  the Minecraft versions the jar says it runs on
+// compat: the folders in src/compat with the code that differs between versions
+def targets = [
+		'1.21.11': [range: '~1.21.11',        java: 21, compat: ['v12111'], fabricApi: '0.141.7+1.21.11', modmenu: '17.0.1'],
+		'26.1.2' : [range: '>=26.1 <=26.1.2', java: 25, compat: ['v261'],   fabricApi: '0.155.5+26.1.2',  modmenu: '18.0.2'],
+		'26.2'   : [range: '~26.2',           java: 25, compat: ['v261'],   fabricApi: '0.161.2+26.2',    modmenu: '20.0.5'],
+		'26.3'   : [range: '~26.3',           java: 25, compat: ['v261'],   fabricApi: '0.170.0+26.3',    modmenu: '21.0.3'],
+		'26.4.1' : [range: '~26.4',           java: 25, compat: ['v264'],   fabricApi: '0.170.1+26.4.1',  modmenu: '22.0.0-rc.3'],
+]
+def target = targets[mcver]
+
+if (target == null) {
+	throw new GradleException("No build for Minecraft ${mcver}, pick one of ${targets.keySet().join(', ')}")
+}
+
+def remap = mcver == '1.21.11'
+apply plugin: remap ? 'net.fabricmc.fabric-loom-remap' : 'net.fabricmc.fabric-loom'
+
+version = "${mod_version}+mc${mcver}"
+group = maven_group
+
+// Every version gets its own folder, so switching between them keeps what is already built.
+layout.buildDirectory = file("build/${mcver}")
 
 repositories {
 	maven {
@@ -24,40 +48,44 @@ loom {
 	}
 }
 
+sourceSets {
+	client {
+		java {
+			target.compat.each { srcDir "src/compat/${it}/java" }
+		}
+	}
+}
+
 dependencies {
-	// To change the versions see the gradle.properties file
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings loom.officialMojangMappings()
-	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	minecraft "com.mojang:minecraft:${mcver}"
 
-	// Fabric API. This is technically optional, but you probably want it anyway.
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	if (remap) {
+		mappings loom.officialMojangMappings()
+	}
 
+	def mod = remap ? 'modImplementation' : 'implementation'
+	add(mod, "net.fabricmc:fabric-loader:${loader_version}")
+	add(mod, "net.fabricmc.fabric-api:fabric-api:${target.fabricApi}")
 	// Mod Menu, for the in-game config screen entry.
-	modImplementation "com.terraformersmc:modmenu:${project.modmenu_version}"
+	add(mod, "com.terraformersmc:modmenu:${target.modmenu}")
 }
 
 processResources {
-	def version = project.version
-	inputs.property "version", version
+	def values = [version: version, minecraft: target.range, java: target.java]
+	inputs.properties values
 
 	filesMatching("fabric.mod.json") {
-		expand "version": version
+		expand values
 	}
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 21
+	options.encoding = 'UTF-8'
+	options.release = target.java
 }
 
 java {
-	// Loom will automatically attach sourcesJar to a RemapSourcesJar task and to the "build" task
-	// if it is present.
-	// If you remove this line, sources will not be generated.
 	withSourcesJar()
-
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
 }
 
 jar {
