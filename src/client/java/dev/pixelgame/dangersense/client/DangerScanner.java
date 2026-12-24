@@ -65,22 +65,35 @@ public final class DangerScanner {
 		int radius = config.scanRadius;
 		Map<BlockPos, Scanned> found = new HashMap<>();
 
-		for (BlockPos pos : BlockPos.betweenClosed(center.offset(-radius, -radius, -radius), center.offset(radius, radius, radius))) {
-			BlockState state = level.getBlockState(pos);
+		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-			if (state.isAir()) {
-				continue;
-			}
+		// One hollow cube after the other, from the player outward: with more than
+		// MAX_RESULTS dangers around, the closest ones have to get the highlight.
+		outward:
+		for (int shell = 0; shell <= radius; shell++) {
+			for (int x = -shell; x <= shell; x++) {
+				for (int y = -shell; y <= shell; y++) {
+					boolean side = Math.abs(x) == shell || Math.abs(y) == shell;
 
-			DangerType type = DangerType.classify(state);
+					for (int z = -shell; z <= shell; z += side ? 1 : 2 * shell) {
+						BlockState state = level.getBlockState(pos.setWithOffset(center, x, y, z));
 
-			if (type != null && type.isEnabled(config)) {
-				BlockPos immutable = pos.immutable();
-				VoxelShape shape = state.getShape(level, immutable);
-				found.put(immutable, new Scanned(type, shape.isEmpty() ? FULL_CUBE : shape.bounds()));
+						if (state.isAir()) {
+							continue;
+						}
 
-				if (found.size() >= MAX_RESULTS) {
-					break;
+						DangerType type = DangerType.classify(state);
+
+						if (type != null && type.isEnabled(config)) {
+							BlockPos immutable = pos.immutable();
+							VoxelShape shape = state.getShape(level, immutable);
+							found.put(immutable, new Scanned(type, shape.isEmpty() ? FULL_CUBE : shape.bounds()));
+
+							if (found.size() >= MAX_RESULTS) {
+								break outward;
+							}
+						}
+					}
 				}
 			}
 		}
