@@ -5,7 +5,7 @@
 <h1 align="center">Danger Sense</h1>
 
 <p align="center">
-  <a href="https://minecraft.wiki/w/Java_Edition_1.21.11"><img src="https://img.shields.io/badge/Minecraft-1.21.11-green" alt="Minecraft 1.21.11"></a>
+  <a href="#installation"><img src="https://img.shields.io/badge/Minecraft-1.21.11%20%7C%2026.1%20to%2026.4-green" alt="Minecraft 1.21.11 and 26.1 to 26.4"></a>
   <a href="https://fabricmc.net/"><img src="https://img.shields.io/badge/Loader-Fabric-blue" alt="Fabric"></a>
   <img src="https://img.shields.io/badge/Side-Client--only-orange" alt="Client-side only">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-lightgrey" alt="MIT License"></a>
@@ -42,11 +42,19 @@ Every category can be toggled individually in the settings.
 
 ## Installation
 
-1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for Minecraft 1.21.11.
+1. Install [Fabric Loader](https://fabricmc.net/use/installer/) for your Minecraft version.
 2. Drop these into your `mods` folder:
-   - **Danger Sense** (grab the jar from [Releases](https://github.com/ReimaginedPixel/DangerSense/releases))
+   - **Danger Sense** (grab the jar for your Minecraft version from [Releases](https://github.com/ReimaginedPixel/DangerSense/releases))
    - [Fabric API](https://modrinth.com/mod/fabric-api)
    - [Mod Menu](https://modrinth.com/mod/modmenu) *(optional, needed for the in-game settings screen)*
+
+| Minecraft | Jar ends in |
+|---|---|
+| 1.21.11 | `+mc1.21.11.jar` |
+| 26.1, 26.1.1, 26.1.2 | `+mc26.1.2.jar` |
+| 26.2 | `+mc26.2.jar` |
+| 26.3 | `+mc26.3.jar` |
+| 26.4, 26.4.1 | `+mc26.4.1.jar` |
 
 Danger Sense is client-side only. It works in singleplayer and on any server or realm, since it only reads information the game already sends to your client.
 
@@ -77,15 +85,17 @@ Settings are saved to `config/dangersense.json`, which you can also edit by hand
 
 ## Building from source
 
-Requires JDK 21 or newer.
+Requires JDK 25.
 
 ```
 git clone https://github.com/ReimaginedPixel/DangerSense.git
 cd DangerSense
-./gradlew build
+./gradlew build -Pmcver=26.3
 ```
 
-The jar ends up in `build/libs/`.
+The jar ends up in `build/26.3/libs/`. `-Pmcver` picks the Minecraft version: 1.21.11, 26.1.2, 26.2, 26.3 or 26.4.1, which is the default. The code is the same for all of them, only the few places where the versions differ are in `src/compat`.
+
+`./gradlew testInGame -Pmcver=26.3` starts that jar in a real game, plays through every danger and saves screenshots in `build/26.3/clienttest/screenshots/`.
 
 ## License
 
