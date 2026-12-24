@@ -54,6 +54,14 @@ sourceSets {
 			target.compat.each { srcDir "src/compat/${it}/java" }
 		}
 	}
+	// Plays the mod in a real game window, see OverlayTest. Never part of the mod jar.
+	clienttest {
+		compileClasspath += client.compileClasspath + client.output + main.output
+	}
+}
+
+if (remap) {
+	loom.createRemapConfigurations(sourceSets.clienttest)
 }
 
 dependencies {
@@ -68,6 +76,13 @@ dependencies {
 	add(mod, "net.fabricmc.fabric-api:fabric-api:${target.fabricApi}")
 	// Mod Menu, for the in-game config screen entry.
 	add(mod, "com.terraformersmc:modmenu:${target.modmenu}")
+
+	// The mods next to Danger Sense in the game that testInGame starts.
+	def gametestApi = fabricApi.module('fabric-client-gametest-api-v1', target.fabricApi)
+	add(remap ? 'modClienttestImplementation' : 'clienttestImplementation', gametestApi)
+	productionRuntimeMods gametestApi
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${target.fabricApi}"
+	productionRuntimeMods "com.terraformersmc:modmenu:${target.modmenu}"
 }
 
 processResources {
@@ -94,6 +109,57 @@ jar {
 
 	from("LICENSE") {
 		rename { "${it}_$projectName"}
+	}
+}
+
+def clienttestJar = tasks.register('clienttestJar', Jar) {
+	from sourceSets.clienttest.output
+	archiveClassifier = 'clienttest'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+}
+
+// Keeps the test compiling in every normal build.
+check.dependsOn clienttestJar
+
+def clienttestMod = !remap ? clienttestJar : tasks.register('remapClienttestJar', net.fabricmc.loom.task.RemapJarTask) {
+	inputFile = clienttestJar.flatMap { it.archiveFile }
+	classpath.from sourceSets.clienttest.compileClasspath
+	archiveClassifier = 'clienttest-remapped'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+	addNestedDependencies = false
+}
+
+// Starts the finished jar in a normal game and plays through OverlayTest, about a minute with a window open:
+//   ./gradlew testInGame -Pmcver=26.3
+// -PgameVersion=26.4   another Minecraft version than the one the jar was built with
+// -Pbackend=vulkan     the graphics backend, opengl or vulkan, since 26.2
+tasks.register('testInGame', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	def folder = layout.buildDirectory.dir('clienttest')
+	runDir = folder
+	mods.from clienttestMod
+	jvmArgs.add '-Dfabric.client.gametest'
+
+	if (project.hasProperty('gameVersion')) {
+		minecraftVersion = project.property('gameVersion')
+	}
+
+	// The Java this Minecraft version ships with.
+	javaLauncher = javaToolchains.launcherFor {
+		languageVersion = JavaLanguageVersion.of(target.java)
+	}
+
+	doFirst {
+		// The game reads its options before any mod runs: no sound, no questions, no pause when the window loses focus.
+		def options = [version: 4671, 'soundCategory_master': 0.0, narrator: 0, onboardAccessibility: false,
+				pauseOnLostFocus: false, tutorialStep: 'none', skipMultiplayerWarning: true]
+
+		if (project.hasProperty('backend')) {
+			options.preferredGraphicsBackend = "\"${backend}\""
+		}
+
+		delete folder
+		mkdir folder
+		folder.get().file('options.txt').asFile.text = options.collect { k, v -> "$k:$v" }.join('\n') + '\n'
 	}
 }
 
