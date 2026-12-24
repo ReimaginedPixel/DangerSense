@@ -69,12 +69,12 @@ public class OverlayTest implements FabricClientGameTest {
 			settle(context);
 			check(!DangerSenseConfig.get().enabled && scan(context).isEmpty(), "V did not turn the overlay off");
 			BufferedImage off = screenshot(context, "overlay-off");
-			checkRed(on, off, true, "the overlay");
+			checkRed(on, true, "the overlay", off);
 
 			context.getInput().pressKey(InputConstants.KEY_V);
 			settle(context);
 			setImprovedTransparency(context, true);
-			checkRed(screenshot(context, "improved-transparency"), off, true, "the overlay with improved transparency");
+			checkRed(screenshot(context, "improved-transparency"), true, "the overlay with improved transparency", off);
 			setImprovedTransparency(context, false);
 
 			settingsScreen(context);
@@ -85,9 +85,11 @@ public class OverlayTest implements FabricClientGameTest {
 			// The overlay has to go with the blocks, not with the next scan.
 			server.runCommand("fill -9 -60 3 9 -55 11 minecraft:air");
 			context.waitFor(client -> client.level.getBlockState(MAGMA).isAir() && client.levelRenderer.hasRenderedAllSections());
-			// The game may still draw the blocks themselves for a moment, so this compares with the overlay turned off.
-			checkRed(screenshot(context, "just-broken"), off, false, "the overlay of blocks that are gone");
-			System.out.println("[clienttest] at that moment the last scan still had " + scan(context).size() + " dangers");
+			BufferedImage broken = screenshot(context, "just-broken");
+			System.out.println("[clienttest] right after breaking the last scan still has " + scan(context).size() + " dangers");
+			settle(context);
+			// Some versions still draw the blocks themselves for a moment, others the bare ground already.
+			checkRed(broken, false, "the overlay of blocks that are gone", off, screenshot(context, "all-gone"));
 
 			outOfRange(context, server);
 			hugeField(context, server);
@@ -198,13 +200,19 @@ public class OverlayTest implements FabricClientGameTest {
 		}
 	}
 
-	/** Compares a screenshot with the one without the overlay and checks whether it got redder. */
-	private static void checkRed(BufferedImage image, BufferedImage without, boolean expected, String what) {
+	/** Checks whether a screenshot shows the overlay, by looking for pixels redder than in all the ones without it. */
+	private static void checkRed(BufferedImage image, boolean expected, String what, BufferedImage... without) {
 		int redder = 0;
 
 		for (int y = 0; y < image.getHeight(); y++) {
 			for (int x = 0; x < image.getWidth(); x++) {
-				if (redness(image.getRGB(x, y)) - redness(without.getRGB(x, y)) > 40) {
+				int normal = -255;
+
+				for (BufferedImage other : without) {
+					normal = Math.max(normal, redness(other.getRGB(x, y)));
+				}
+
+				if (redness(image.getRGB(x, y)) - normal > 40) {
 					redder++;
 				}
 			}

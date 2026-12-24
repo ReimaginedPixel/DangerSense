@@ -150,8 +150,9 @@ tasks.register('testInGame', net.fabricmc.loom.task.prod.ClientProductionRunTask
 
 	doFirst {
 		// The game reads its options before any mod runs: no sound, no questions, no pause when the window loses focus.
+		// With vsync, 26.3 on a Mac waits forever for the next picture while the display is off.
 		def options = [version: 4671, 'soundCategory_master': 0.0, narrator: 0, onboardAccessibility: false,
-				pauseOnLostFocus: false, tutorialStep: 'none', skipMultiplayerWarning: true]
+				pauseOnLostFocus: false, tutorialStep: 'none', skipMultiplayerWarning: true, enableVsync: false]
 
 		if (project.hasProperty('backend')) {
 			options.preferredGraphicsBackend = "\"${backend}\""
